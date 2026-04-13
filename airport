@@ -1,0 +1,113 @@
+import java.util.*;
+
+public class AirportManagement {
+    static Scanner sc = new Scanner(System.in);
+
+    // Flights
+    static String[] fNo=new String[10],fFrom=new String[10],fTo=new String[10],fDep=new String[10],fArr=new String[10],fAir=new String[10];
+    static int[] fAvail=new int[10];
+    static double[] fFare=new double[10];
+    static int fCnt=0;
+
+    // Bookings
+    static String[] bPass=new String[30],bClass=new String[30];
+    static int[] bFlt=new int[30],bSeats=new int[30];
+    static double[] bAmt=new double[30];
+    static int bCnt=0;
+
+    public static void main(String[] args) {
+        addFlight("AI101","Chennai","Delhi","06:00","09:00","AirIndia",100,4500);
+        addFlight("6E202","Mumbai","Kolkata","10:00","13:00","IndiGo",150,3200);
+        addFlight("SG303","Madurai","Bangalore","07:30","09:00","SpiceJet",80,2100);
+
+        while(true){
+            System.out.println("""
+                \n===== AIRPORT MANAGEMENT =====
+                1.View Flights  2.Search Flight
+                3.Book Ticket   4.View Bookings
+                5.Cancel        6.PNR Status
+                0.Exit""");
+            int ch=sc.nextInt(); sc.nextLine();
+            switch(ch){
+                case 1->showFlights();
+                case 2->searchFlight();
+                case 3->bookTicket();
+                case 4->showBookings();
+                case 5->cancelTicket();
+                case 6->pnrStatus();
+                case 0->{System.out.println("Bon Voyage!"); return;}
+                default->System.out.println("Invalid.");
+            }
+        }
+    }
+
+    static void addFlight(String no,String from,String to,String dep,String arr,String air,int seats,double fare){
+        fNo[fCnt]=no; fFrom[fCnt]=from; fTo[fCnt]=to;
+        fDep[fCnt]=dep; fArr[fCnt]=arr; fAir[fCnt]=air;
+        fAvail[fCnt]=seats; fFare[fCnt]=fare; fCnt++;
+    }
+
+    static void showFlights(){
+        System.out.println("\nID  Flight  Airline     From       To         Dep    Arr    Seats  Fare");
+        System.out.println("--  ------  ----------  ---------  ---------  -----  -----  -----  ----");
+        for(int i=0;i<fCnt;i++)
+            System.out.printf("%-3d %-7s %-11s %-10s %-10s %-6s %-6s %-6d %.0f%n",
+                i,fNo[i],fAir[i],fFrom[i],fTo[i],fDep[i],fArr[i],fAvail[i],fFare[i]);
+    }
+
+    static void searchFlight(){
+        System.out.print("From: "); String f=sc.nextLine();
+        System.out.print("To: ");   String t=sc.nextLine();
+        boolean found=false;
+        for(int i=0;i<fCnt;i++)
+            if(fFrom[i].equalsIgnoreCase(f)&&fTo[i].equalsIgnoreCase(t)){
+                System.out.printf("ID:%d %s %s %s->%s Dep:%s Arr:%s Seats:%d Fare:%.0f%n",
+                    i,fNo[i],fAir[i],fFrom[i],fTo[i],fDep[i],fArr[i],fAvail[i],fFare[i]);
+                found=true;
+            }
+        if(!found) System.out.println("No flights found.");
+    }
+
+    static void bookTicket(){
+        showFlights();
+        System.out.print("Flight ID: ");     int fid=sc.nextInt(); sc.nextLine();
+        if(fid>=fCnt){System.out.println("Invalid."); return;}
+        if(fAvail[fid]==0){System.out.println("No seats."); return;}
+        System.out.print("Passenger Name: "); bPass[bCnt]=sc.nextLine();
+        System.out.print("Seats: ");          int s=sc.nextInt(); sc.nextLine();
+        System.out.print("Class(ECO/BUS/FIRST): "); bClass[bCnt]=sc.nextLine();
+        if(s>fAvail[fid]){System.out.println("Only "+fAvail[fid]+" seats left."); return;}
+        double mult=bClass[bCnt].equalsIgnoreCase("FIRST")?3:bClass[bCnt].equalsIgnoreCase("BUS")?2:1;
+        bFlt[bCnt]=fid; bSeats[bCnt]=s;
+        bAmt[bCnt]=s*fFare[fid]*mult; fAvail[fid]-=s;
+        System.out.printf("Booked! PNR:%d | %s | Class:%s | Total:Rs.%.0f%n",bCnt,fNo[fid],bClass[bCnt],bAmt[bCnt]);
+        bCnt++;
+    }
+
+    static void showBookings(){
+        if(bCnt==0){System.out.println("No bookings."); return;}
+        System.out.println("\nPNR  Passenger       Flight   Route              Cls    Seats  Amount    Status");
+        for(int i=0;i<bCnt;i++)
+            System.out.printf("%-4d %-15s %-8s %-18s %-6s %-6d %-9.0f %s%n",
+                i,bPass[i],fNo[bFlt[i]],fFrom[bFlt[i]]+"->"+fTo[bFlt[i]],
+                bClass[i],bSeats[i],Math.abs(bAmt[i]),bAmt[i]<0?"Cancelled":"Confirmed");
+    }
+
+    static void cancelTicket(){
+        showBookings();
+        System.out.print("PNR: "); int id=sc.nextInt(); sc.nextLine();
+        if(id>=bCnt||bAmt[id]<0){System.out.println("Invalid PNR."); return;}
+        fAvail[bFlt[id]]+=bSeats[id];
+        System.out.printf("Cancelled. Refund: Rs.%.0f%n",bAmt[id]*0.85);
+        bAmt[id]=-1;
+    }
+
+    static void pnrStatus(){
+        System.out.print("PNR: "); int id=sc.nextInt(); sc.nextLine();
+        if(id>=bCnt){System.out.println("Invalid PNR."); return;}
+        System.out.printf("PNR:%d | %s | %s(%s) | %s->%s | Dep:%s Arr:%s | Class:%s | Seats:%d | Rs.%.0f | %s%n",
+            id,bPass[id],fNo[bFlt[id]],fAir[bFlt[id]],fFrom[bFlt[id]],fTo[bFlt[id]],
+            fDep[bFlt[id]],fArr[bFlt[id]],bClass[id],bSeats[id],Math.abs(bAmt[id]),
+            bAmt[id]<0?"CANCELLED":"CONFIRMED");
+    }
+}
